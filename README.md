@@ -1,41 +1,47 @@
 # HCL HACKATHON
 
-A shared full-stack hackathon starter for a four-person team.
+Public team repository for the HCL full-stack hackathon.
 
-## Quick start
+**Repository:** https://github.com/abhiworkspace23/hcl-hackathon  
+**Team:** HCL HACKATHON
 
-Requirements: Node.js 20 or newer and npm.
+## Team
 
-```powershell
+| GitHub account | Name |
+| --- | --- |
+| [abhiworkspace23](https://github.com/abhiworkspace23) | Add full name |
+| [naik9920](https://github.com/naik9920) | Add full name |
+| [mayankpippal92](https://github.com/mayankpippal92) | Add full name |
+| [majlisrati](https://github.com/majlisrati) | Add full name |
+
+Each teammate should use their own GitHub account. Confirm that all invited collaborators have accepted access.
+
+## Project status
+
+This repository currently contains a starter scaffold only. The team has not yet selected a challenge problem or implemented the solution. Complete the worksheets in `docs/` together before beginning product work. Do not present the starter UI or API as a completed hackathon solution.
+
+## Starter stack
+
+- Frontend: React, TypeScript, Vite (`apps/web`)
+- API: Express, TypeScript (`apps/api`)
+- Shared workspace packages: `packages/*`
+
+## Run the starter
+
+Requires Node.js and npm. From the repository root:
+
+```sh
 npm install
 npm run dev
 ```
 
-The development server starts the web app and API together. The web app is at http://localhost:5173 and the API is at http://localhost:3000.
+The starter's `dev` command launches the web and API workspaces. Dependencies have not been installed in this checkout yet. No product-specific tests have been added.
 
-## Project layout
+## Team preparation
 
-- `apps/web` — React + TypeScript frontend powered by Vite.
-- `apps/api` — Express + TypeScript API.
-- `packages/shared` — shared TypeScript types and utilities.
+1. Fill in [`docs/01-problem-framing.md`](docs/01-problem-framing.md) and agree on the selected problem.
+2. Complete [`docs/02-design.md`](docs/02-design.md) and add diagrams under `docs/diagrams/`.
+3. Keep the AI use and review record in [`docs/ai-assisted-work.md`](docs/ai-assisted-work.md).
+4. Follow [`docs/submission-checklist.md`](docs/submission-checklist.md) for the submission steps.
 
-## Team collaboration
-
-Create a short-lived branch for each task, push it, and open a pull request into `main`. Keep `main` in a working state and pull before starting each task. Use GitHub Issues or the project board to assign work. Suggested areas for four contributors:
-
-1. Frontend screens and components (`apps/web`).
-2. API routes and business logic (`apps/api`).
-3. Data model and integrations (`apps/api` and `packages/shared`).
-4. UX, testing, accessibility, and deployment setup.
-
-GitHub keeps the shared copy available to everyone, but edits are not live-synced. Teammates should push and pull commits or use pull requests to share updates.
-
-## Scripts
-
-- `npm run dev` — start web and API in development mode.
-- `npm run build` — build all workspaces.
-- `npm run lint` — type-check all workspaces.
-
-## Environment variables
-
-Copy `.env.example` to `.env` for local development. Never commit real secrets.
+Use synthetic data only. Never commit credentials, real customer records, or other sensitive data. Add tests for the agreed core flow and important failure cases as the product is built.
