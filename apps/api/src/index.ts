@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { analyzeDocuments, checkAiAvailability } from './ai.js';
 import type { Application, DocumentType, StoredDocument } from './types.js';
@@ -9,7 +10,8 @@ type IncomingDocument = { name?: unknown; contentType?: unknown; data?: unknown 
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
-const dataDirectory = path.join(process.cwd(), 'data');
+const apiDirectory = path.dirname(fileURLToPath(import.meta.url));
+const dataDirectory = path.resolve(apiDirectory, '../data');
 const uploadsDirectory = path.join(dataDirectory, 'uploads');
 const databasePath = path.join(dataDirectory, 'applications.json');
 const allowedTypes: Record<string, { extension: string; signature: (data: Buffer) => boolean }> = {
@@ -182,7 +184,8 @@ app.patch('/api/applications/:applicationId/approve', async (request, response, 
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
   console.error('Request failed:', error);
   if (response.headersSent) return;
-  response.status(500).json({ error: 'The request could not be completed. Please try again.' });
+  const detail = error instanceof Error ? error.message : 'Unknown server error.';
+  response.status(500).json({ error: `The request could not be completed: ${detail}` });
 });
 
 app.listen(port, () => {
