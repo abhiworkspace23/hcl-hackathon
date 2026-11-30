@@ -9,10 +9,10 @@ Public team repository for the HCL full-stack hackathon.
 
 | GitHub account | Name |
 | --- | --- |
-| [abhiworkspace23](https://github.com/abhiworkspace23) | Add full name |
-| [naik9920](https://github.com/naik9920) | Add full name |
-| [mayankpippal92](https://github.com/mayankpippal92) | Add full name |
-| [majlisrati](https://github.com/majlisrati) | Add full name |
+| [abhiworkspace23](https://github.com/abhiworkspace23) | Abhijit Parida |
+| [naik9920](https://github.com/naik9920) | ABANOTH JAGAN NAIK |
+| [mayankpippal92](https://github.com/mayankpippal92) | Mayank Pippal |
+| [majlisrati](https://github.com/majlisrati) | Majlis|
 
 Each teammate should use their own GitHub account. Confirm that all invited collaborators have accepted access.
 
