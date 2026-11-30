@@ -3,23 +3,8 @@ import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-
-type Status = 'pending_review' | 'next_stage';
-type StoredDocument = { id: string; name: string; contentType: string; size: number; storageName: string };
-type Application = {
-  id: string;
-  reference: string;
-  name: string;
-  email: string;
-  phone: string;
-  address: string;
-  accountType: string;
-  notes: string;
-  documents: StoredDocument[];
-  status: Status;
-  createdAt: string;
-  reviewedAt?: string;
-};
+import { analyzeDocuments, checkAiAvailability } from './ai.js';
+import type { Application, DocumentType, StoredDocument } from './types.js';
 type IncomingDocument = { name?: unknown; contentType?: unknown; data?: unknown };
 
 const app = express();
@@ -95,7 +80,7 @@ app.post('/api/applications', async (request, response, next) => {
 
     await mkdir(uploadsDirectory, { recursive: true });
     const documents: StoredDocument[] = [];
-    for (const candidate of incoming as IncomingDocument[]) {
+    for (const [index, candidate] of (incoming as IncomingDocument[]).entries()) {
       if (typeof candidate.name !== 'string' || !candidate.name.trim() || candidate.name.length > 200 || typeof candidate.contentType !== 'string' || typeof candidate.data !== 'string') {
         response.status(400).json({ error: 'A document is missing valid file details.' });
         return;
@@ -117,7 +102,8 @@ app.post('/api/applications', async (request, response, next) => {
       const id = randomUUID();
       const storageName = `${id}${typeInfo.extension}`;
       await writeFile(path.join(uploadsDirectory, storageName), buffer, { flag: 'wx' });
-      documents.push({ id, name: path.basename(candidate.name), contentType: candidate.contentType, size: buffer.length, storageName });
+      const documentType: DocumentType = index === 0 ? 'identity' : 'proof_of_address';
+      documents.push({ id, name: path.basename(candidate.name), contentType: candidate.contentType, size: buffer.length, storageName, documentType });
     }
 
     const applications = await readApplications();
@@ -144,6 +130,34 @@ app.get('/api/applications/:applicationId/documents/:documentId', async (request
     }
     response.download(path.join(uploadsDirectory, document.storageName), document.name);
   } catch (error) { next(error); }
+});
+
+app.get('/api/ai/status', async (_request, response) => {
+  response.json(await checkAiAvailability());
+});
+
+app.post('/api/applications/:applicationId/analyze', async (request, response, next) => {
+  try {
+    const applications = await readApplications();
+    const application = applications.find((item) => item.id === request.params.applicationId);
+    if (!application) {
+      response.status(404).json({ error: 'Application not found.' });
+      return;
+    }
+    const analysis = await analyzeDocuments({
+      applicationName: application.name,
+      applicationAddress: application.address,
+      documents: application.documents,
+      uploadsDirectory,
+    });
+    application.analysis = analysis;
+    await saveApplications(applications);
+    response.json(analysis);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Document analysis failed.';
+    const status = /Ollama|model .*unavailable|not installed|PDF support is not installed/i.test(message) ? 503 : 500;
+    response.status(status).json({ error: message });
+  }
 });
 
 app.patch('/api/applications/:applicationId/approve', async (request, response, next) => {

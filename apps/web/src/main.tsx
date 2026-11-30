@@ -4,6 +4,10 @@ import './style.css';
 
 type Status = 'pending_review' | 'next_stage';
 type DocumentItem = { id: string; name: string; contentType: string; size: number };
+type Mismatch = { field: 'full_name' | 'address'; submittedValue: string; documentValue: string; documentName: string; evidence: string; page: number };
+type ManualCheck = { field: 'full_name' | 'address'; documentName: string; reason: string };
+type AiAnalysis = { runId: string; status: 'complete'; model: string; createdAt: string; mismatches: Mismatch[]; needsManualCheck: ManualCheck[] };
+type AiAvailability = { available: boolean; model: string; message: string };
 type Application = {
   id: string;
   reference: string;
@@ -17,6 +21,7 @@ type Application = {
   status: Status;
   createdAt: string;
   reviewedAt?: string;
+  analysis?: AiAnalysis;
 };
 
 const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -30,6 +35,7 @@ function App() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [fileNames, setFileNames] = useState<Record<string, string>>({});
+  const [aiStatus, setAiStatus] = useState<AiAvailability | null>(null);
 
   async function refresh() {
     try {
@@ -46,6 +52,17 @@ function App() {
   }
 
   useEffect(() => { void refresh(); }, []);
+
+  async function refreshAiStatus() {
+    try {
+      const response = await fetch('/api/ai/status');
+      setAiStatus(await readJson<AiAvailability>(response));
+    } catch {
+      setAiStatus({ available: false, model: 'qwen3-vl:4b', message: 'Could not check local AI status. Confirm the API server is running.' });
+    }
+  }
+
+  useEffect(() => { void refreshAiStatus(); }, []);
 
   async function submitApplication(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,7 +102,7 @@ function App() {
           notes: formData.get('notes'), documents: attachments,
         }),
       });
-      const result = await response.json() as { error?: string; reference?: string };
+      const result = await readJson<{ error?: string; reference?: string }>(response);
       if (!response.ok) throw new Error(result.error ?? 'Submission failed');
       form.reset();
       setFileNames({});
@@ -103,12 +120,30 @@ function App() {
     setMessage('');
     try {
       const response = await fetch(`/api/applications/${id}/approve`, { method: 'PATCH' });
-      const result = await response.json() as { error?: string };
+      const result = await readJson<{ error?: string }>(response);
       if (!response.ok) throw new Error(result.error ?? 'Could not approve application');
       await refresh();
       setMessage('Application approved and moved to the next stage.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not approve application.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function analyzeApplication(id: string) {
+    setBusy(true);
+    setMessage('');
+    try {
+      const response = await fetch(`/api/applications/${id}/analyze`, { method: 'POST' });
+      const result = await readJson<AiAnalysis & { error?: string }>(response);
+      if (!response.ok) throw new Error(result.error ?? 'Document comparison failed.');
+      setSelected((current) => current ? { ...current, analysis: result } : current);
+      await refresh();
+      setMessage('Document comparison finished. Check the flagged fields against the original files.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Document comparison failed.');
+      await refreshAiStatus();
     } finally {
       setBusy(false);
     }
@@ -188,6 +223,15 @@ function App() {
           <section className="panel review-detail">
             <div className="detail-top"><div><div className="eyebrow">{selected.reference}</div><h2>{selected.name}</h2><p>Submitted {new Date(selected.createdAt).toLocaleString()}</p></div><StatusBadge status={selected.status} /></div>
             <div className="detail-grid"><Detail label="Email" value={selected.email} /><Detail label="Phone" value={selected.phone} /><Detail label="Account type" value={selected.accountType} /><Detail label="Residential address" value={selected.address} wide /><Detail label="Applicant note" value={selected.notes || 'No note provided'} wide /></div>
+            <section className="ai-review-panel">
+              <div className="ai-review-heading"><div><span className="eyebrow">LOCAL AI DOCUMENT CHECK</span><h3>Form and document comparison</h3><p>{aiStatus?.message ?? 'Checking local model…'}</p></div><button className="button button-secondary" disabled={busy} onClick={() => void analyzeApplication(selected.id)}>{busy ? 'Analyzing…' : selected.analysis ? 'Run again' : 'Extract and compare'}</button></div>
+              {selected.analysis && <div className="ai-results"><div className="ai-result-meta">Model: {selected.analysis.model} · {new Date(selected.analysis.createdAt).toLocaleString()}</div>
+                {selected.analysis.mismatches.length === 0 && selected.analysis.needsManualCheck.length === 0 && <div className="ai-no-mismatches">No mismatches found in the checked fields. Reviewer should still verify the original documents.</div>}
+                {selected.analysis.mismatches.length > 0 && <><h4>Mismatches to review</h4>{selected.analysis.mismatches.map((item, index) => <div className="finding-row mismatch" key={`${item.field}-${index}`}><b>{item.field === 'full_name' ? 'Full name' : 'Address'}</b><div><span>Form: {item.submittedValue}</span><span>Document: {item.documentValue}</span><small>{item.documentName}, page {item.page}: “{item.evidence}”</small></div></div>)}</>}
+                {selected.analysis.needsManualCheck.length > 0 && <><h4>Could not compare</h4>{selected.analysis.needsManualCheck.map((item, index) => <div className="finding-row manual-check" key={`${item.field}-${index}`}><b>{item.field === 'full_name' ? 'Full name' : 'Address'}</b><div><span>{item.documentName}</span><small>{item.reason}</small></div></div>)}</>}
+                <p className="ai-caution">AI extraction can be wrong. Open the source documents and make the decision yourself.</p>
+              </div>}
+            </section>
             <div className="section-divider" /><div className="panel-heading"><div><h2>Submitted documents</h2><p>Open each file to review it manually.</p></div></div>
             <div className="document-list">{selected.documents.map((doc) => <div className="document-row" key={doc.id}><span className="file-icon">▤</span><div><b>{doc.name}</b><small>{doc.contentType} · {formatSize(doc.size)}</small></div><button className="button button-secondary" onClick={() => void downloadDocument(selected.id, doc.id)}>View file ↗</button></div>)}</div>
             {selected.status === 'pending_review' ? <div className="review-action"><div><b>Manual review decision</b><small>Confirm you have reviewed the form and supporting files before continuing.</small></div><button className="button button-primary" disabled={busy} onClick={() => void approveApplication(selected.id)}>{busy ? 'Saving…' : 'Approve to next stage'} <span>→</span></button></div> : <div className="approved-banner">✓ Approved for the next stage{selected.reviewedAt ? ` on ${new Date(selected.reviewedAt).toLocaleString()}` : ''}</div>}
@@ -212,6 +256,20 @@ function readFile(file: File) {
     reader.onerror = () => reject(new Error(`Unable to read ${file.name}`));
     reader.readAsDataURL(file);
   });
+}
+
+async function readJson<T>(response: Response): Promise<T> {
+  const body = await response.text();
+  if (!body) {
+    throw new Error(response.ok ? 'The server returned an empty response.' : `Request failed (${response.status}).`);
+  }
+  try {
+    return JSON.parse(body) as T;
+  } catch {
+    throw new Error(response.ok
+      ? 'The server returned an invalid response. Check that the API server is running.'
+      : `Request failed (${response.status}). Check that the API server is running.`);
+  }
 }
 
 function Detail({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
