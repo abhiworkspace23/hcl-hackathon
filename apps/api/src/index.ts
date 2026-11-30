@@ -4,8 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { analyzeDocuments, checkAiAvailability } from './ai.js';
-import type { Application, DocumentType, StoredDocument } from './types.js';
+import type { Application, StoredDocument } from './types.js';
 type IncomingDocument = { name?: unknown; contentType?: unknown; data?: unknown };
 
 const app = express();
@@ -30,6 +29,7 @@ async function readApplications(): Promise<Application[]> {
     return JSON.parse(await readFile(databasePath, 'utf8')) as Application[];
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    if (error instanceof SyntaxError) throw new Error('The saved application data is invalid JSON. Preserve the data file and check it before continuing.');
     throw error;
   }
 }
@@ -82,7 +82,7 @@ app.post('/api/applications', async (request, response, next) => {
 
     await mkdir(uploadsDirectory, { recursive: true });
     const documents: StoredDocument[] = [];
-    for (const [index, candidate] of (incoming as IncomingDocument[]).entries()) {
+    for (const candidate of incoming as IncomingDocument[]) {
       if (typeof candidate.name !== 'string' || !candidate.name.trim() || candidate.name.length > 200 || typeof candidate.contentType !== 'string' || typeof candidate.data !== 'string') {
         response.status(400).json({ error: 'A document is missing valid file details.' });
         return;
@@ -104,8 +104,7 @@ app.post('/api/applications', async (request, response, next) => {
       const id = randomUUID();
       const storageName = `${id}${typeInfo.extension}`;
       await writeFile(path.join(uploadsDirectory, storageName), buffer, { flag: 'wx' });
-      const documentType: DocumentType = index === 0 ? 'identity' : 'proof_of_address';
-      documents.push({ id, name: path.basename(candidate.name), contentType: candidate.contentType, size: buffer.length, storageName, documentType });
+      documents.push({ id, name: path.basename(candidate.name), contentType: candidate.contentType, size: buffer.length, storageName });
     }
 
     const applications = await readApplications();
@@ -134,34 +133,6 @@ app.get('/api/applications/:applicationId/documents/:documentId', async (request
   } catch (error) { next(error); }
 });
 
-app.get('/api/ai/status', async (_request, response) => {
-  response.json(await checkAiAvailability());
-});
-
-app.post('/api/applications/:applicationId/analyze', async (request, response, next) => {
-  try {
-    const applications = await readApplications();
-    const application = applications.find((item) => item.id === request.params.applicationId);
-    if (!application) {
-      response.status(404).json({ error: 'Application not found.' });
-      return;
-    }
-    const analysis = await analyzeDocuments({
-      applicationName: application.name,
-      applicationAddress: application.address,
-      documents: application.documents,
-      uploadsDirectory,
-    });
-    application.analysis = analysis;
-    await saveApplications(applications);
-    response.json(analysis);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Document analysis failed.';
-    const status = /Ollama|model .*unavailable|not installed|PDF support is not installed/i.test(message) ? 503 : 500;
-    response.status(status).json({ error: message });
-  }
-});
-
 app.patch('/api/applications/:applicationId/approve', async (request, response, next) => {
   try {
     const applications = await readApplications();
@@ -184,8 +155,14 @@ app.patch('/api/applications/:applicationId/approve', async (request, response, 
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
   console.error('Request failed:', error);
   if (response.headersSent) return;
-  const detail = error instanceof Error ? error.message : 'Unknown server error.';
-  response.status(500).json({ error: `The request could not be completed: ${detail}` });
+  const requestError = error as { status?: number; type?: string };
+  const status = requestError.status && requestError.status >= 400 && requestError.status < 600 ? requestError.status : 500;
+  const message = requestError.type === 'entity.parse.failed'
+    ? 'Request body must contain valid JSON.'
+    : requestError.type === 'entity.too.large'
+      ? 'The request is too large. Each uploaded file must be 5 MB or smaller.'
+      : 'The request could not be completed. Please try again.';
+  response.status(status).json({ error: message });
 });
 
 app.listen(port, () => {
