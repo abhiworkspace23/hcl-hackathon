@@ -10,7 +10,7 @@ Public team repository for the HCL full-stack hackathon.
 | GitHub account | Name |
 | --- | --- |
 | [abhiworkspace23](https://github.com/abhiworkspace23) | Abhijit Parida |
-| [naik9920](https://github.com/naik9920) | ABANOTH JAGAN NAIK |
+| [naik9920](https://github.com/naik9920) | BANOTH JAGAN NAIK |
 | [mayankpippal92](https://github.com/mayankpippal92) | Mayank Pippal |
 | [majlisrati](https://github.com/majlisrati) | Majlis|
 
