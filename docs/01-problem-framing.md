@@ -1,48 +1,44 @@
-# Problem framing worksheet
+# Problem framing
 
-**Status:** Not started. The team should fill this in together before selecting or building a solution.
+## Sector assumption
 
-For each candidate, separate observed evidence from assumptions and open questions. Cite interview notes, challenge material, or other evidence without including personal or sensitive data.
+For this prototype, assume a fictional retail bank offering an individual savings account through a website. The challenge brief leaves the industry unspecified. This sector choice is an assumption for the demonstration; applicable rules and identity checks are not implemented.
 
-## Candidate 1
+## Problem hypothesis
 
-- Problem statement:
-- Who experiences it and when:
-- Evidence and source:
-- Assumptions:
-- Unknowns to investigate:
-- How often / impact:
+We hypothesize that first-time applicants may submit missing application information or unclear supporting documents and may not receive clear guidance about corrections. This could leave applicants waiting for follow-up and require reviewers to spend time requesting clarification.
 
-## Candidate 2 (optional)
+This is a hypothesis to investigate, not a finding from customer research. The team should gather evidence before claiming this problem occurs or estimating its frequency or impact.
 
-- Problem statement:
-- Who experiences it and when:
-- Evidence and source:
-- Assumptions:
-- Unknowns to investigate:
-- How often / impact:
+## Target users and moment
 
-## Candidate 3 (optional)
+- **Applicant:** an individual applying online for a fictional savings account.
+- **Reviewer:** an employee who checks the submitted form and supporting files.
+- **Journey moment:** after the applicant submits details and documents, before the reviewer decides whether the case can move forward.
 
-- Problem statement:
-- Who experiences it and when:
-- Evidence and source:
-- Assumptions:
-- Unknowns to investigate:
-- How often / impact:
+## Focused prototype problem
 
-## Selection
+The current prototype explores whether a clear submission form and a visible manual review state can support this handoff. Customers submit contact and account details plus an identity sample and proof-of-address sample. A reviewer examines the submitted information and files and manually approves the case to the next stage.
 
-- Selected problem:
-- Why this is the best focused problem for the hackathon:
-- User and primary journey:
-- Success measure(s):
-- Important constraints or risks:
-- Candidates parked and why:
+The prototype does not yet detect missing or unreadable information automatically, verify document authenticity, or make any eligibility decision.
 
-## Next actions
+## Evidence to gather
 
-- [ ] Discuss candidates as a team and validate assumptions where practical.
-- [ ] Select one focused problem and record the decision above.
-- [ ] Review the README and design worksheet for consistency.
-- [ ] Commit the completed framing before marking the relevant milestone complete.
+- What required fields or document types do applicants find unclear?
+- What makes a submitted document difficult for a reviewer to assess?
+- What correction guidance would help applicants act without additional back-and-forth?
+- Which application status updates do applicants need while waiting?
+- How often do the issues occur, and what evidence supports that estimate?
+
+Record observed evidence separately from assumptions and hypotheses. Do not invent interview results or use real customer information.
+
+## Success measures for later evaluation
+
+Use synthetic scenarios to measure whether applicants can complete the form, whether required fields and files are captured, whether reviewers can find the submission and inspect each file, and whether manual approval moves a case to the next stage. These measure prototype behavior; they do not establish real-world business impact.
+
+## Boundaries
+
+- Use synthetic data and sample documents only.
+- Keep review and approval under human control.
+- Do not claim identity verification, regulatory compliance, or production security.
+- Any future sector-specific rule must be stated as an assumption and validated separately.

@@ -1,6 +1,6 @@
 # HCL HACKATHON
 
-Public team repository for the HCL full-stack hackathon.
+Team repository and customer onboarding prototype.
 
 **Repository:** https://github.com/abhiworkspace23/hcl-hackathon  
 **Team:** HCL HACKATHON
@@ -14,19 +14,28 @@ Public team repository for the HCL full-stack hackathon.
 | [mayankpippal92](https://github.com/mayankpippal92) | Add full name |
 | [majlisrati](https://github.com/majlisrati) | Add full name |
 
-Each teammate should use their own GitHub account. Confirm that all invited collaborators have accepted access.
+Each teammate should use their own GitHub account and confirm their collaborator invitation has been accepted.
 
-## Project status
+## Problem and prototype scope
 
-This repository currently contains a starter scaffold only. The team has not yet selected a challenge problem or implemented the solution. Complete the worksheets in `docs/` together before beginning product work. Do not present the starter UI or API as a completed hackathon solution.
+**Sector assumption:** a fictional retail bank offering individual savings accounts. The challenge brief does not prescribe an industry; this is an explicit prototype assumption.
 
-## Starter stack
+The hypothesis is that first-time applicants may submit missing information or unclear documents and lack clear guidance about corrections, creating avoidable follow-up for applicants and reviewers. The prototype explores a focused manual-review flow: customers submit an application and two supporting files; a reviewer examines the details and files, then manually approves an application to the next stage.
+
+This is a demo, not a real banking service. It does not verify identity, determine eligibility, or approve/reject customers automatically. AI is not integrated yet. Use only synthetic names, contact details, addresses, and sample documents.
+
+## Stack and current implementation
 
 - Frontend: React, TypeScript, Vite (`apps/web`)
 - API: Express, TypeScript (`apps/api`)
-- Shared workspace packages: `packages/*`
+- Data: local JSON file and uploaded files under `apps/api/data/` (ignored by Git)
+- UI: customer application form and reviewer queue/detail view
+- Files: PDF, JPG, and PNG, maximum 5 MB each
+- Statuses: pending review → next stage after a manual reviewer action
 
-## Run the starter
+Reviewer access is not authenticated in this prototype. Do not expose it as a production system or use real personal data.
+
+## Run locally
 
 Requires Node.js and npm. From the repository root:
 
@@ -35,13 +44,18 @@ npm install
 npm run dev
 ```
 
-The starter's `dev` command launches the web and API workspaces. Dependencies have not been installed in this checkout yet. No product-specific tests have been added.
+Open the Vite address printed in the terminal (normally `http://localhost:5173`). The API runs on port 3000. Submissions are saved locally and persist across restarts. To reset demo submissions, stop the app and remove the ignored `apps/api/data/` folder.
 
-## Team preparation
+## Project documents
 
-1. Fill in [`docs/01-problem-framing.md`](docs/01-problem-framing.md) and agree on the selected problem.
-2. Complete [`docs/02-design.md`](docs/02-design.md) and add diagrams under `docs/diagrams/`.
-3. Keep the AI use and review record in [`docs/ai-assisted-work.md`](docs/ai-assisted-work.md).
-4. Follow [`docs/submission-checklist.md`](docs/submission-checklist.md) for the submission steps.
+- [`docs/01-problem-framing.md`](docs/01-problem-framing.md): problem hypothesis and evidence to gather.
+- [`docs/02-design.md`](docs/02-design.md): current flow and later AI design notes.
+- [`docs/ai-assisted-work.md`](docs/ai-assisted-work.md): AI-assisted engineering record.
+- [`docs/submission-checklist.md`](docs/submission-checklist.md): team submission steps.
 
-Use synthetic data only. Never commit credentials, real customer records, or other sensitive data. Add tests for the agreed core flow and important failure cases as the product is built.
+## Known limitations and next work
+
+- This is a local demonstration with no login, authorization, encryption-at-rest configuration, or real integrations.
+- The reviewer view is available in the same app; it is not access-controlled.
+- No AI is included yet. A later bounded capability could draft correction guidance from deterministic issue codes, with reviewer oversight.
+- Add automated tests for submission validation, file handling, review transitions, and failure cases before the assessed final submission.
